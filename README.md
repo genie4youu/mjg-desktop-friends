@@ -1,11 +1,11 @@
-# 치이카와 데스크톱 친구들
+# MJG 데스크톱 친구들
 
 Windows 바탕화면에서 원하는 친구를 골라 함께 지내는 비공식 팬 프로젝트예요. 친구들은 작업 표시줄 위에서 콩콩 뛰고, 가끔 휴식 한마디를 건네거나 서로 대화하며 특별 장면에 모여요.
 
 ## 다운로드와 실행
 
-1. [최신 릴리스](https://github.com/genie4youu/chiikawa-desktop-friends/releases/latest)에서 **chiikawa-desktop-friends-windows-x64.zip**을 내려받아요.
-2. ZIP을 **모두 압축 풀기**로 풀고 폴더 안의 **ChiikawaFriends.exe**를 더블클릭해요. 실행 파일 옆의 `_internal` 폴더도 함께 둬요.
+1. [최신 릴리스](https://github.com/genie4youu/mjg-desktop-friends/releases/latest)에서 **mjg-desktop-friends-windows-x64.zip**을 내려받아요.
+2. ZIP을 **모두 압축 풀기**로 풀고 폴더 안의 **MjgFriends.exe**를 더블클릭해요. 실행 파일 옆의 `_internal` 폴더도 함께 둬요.
 3. 켜고 싶은 친구를 고른 뒤 **켜기**를 눌러요.
 
 대상은 Windows 10/11 64비트 PC예요. 실행에 필요한 Python과 Tk가 배포본에 들어 있어요.
@@ -16,7 +16,7 @@ Windows 바탕화면에서 원하는 친구를 골라 함께 지내는 비공식
 - 우클릭하면 공 던지기, 재우기, 캐릭터 바꾸기, 얌전 모드, 모두 종료를 고를 수 있어요.
 - **우클릭 → 장면 미리보기 → 토벌**에서 일반 몬스터, 별똥별 셋, 아노코, 고블린 넷, 풍뎅이, 세이렌을 볼 수 있어요. 일부 장면에는 친구 두 명 이상과 치이카와·하치와레·우사기·랏코 중 한 명이 필요해요.
 - 보통 작업 창을 최대화해도 친구들이 창 위에 있어요. 전체 화면 앱을 보고 있으면 잠시 숨고, 돌아오면 다시 나타나요.
-- 상태를 확인할 때는 `%LOCALAPPDATA%\ChiikawaDesktopFriends\friends_error.log`를 살펴봐요. 오류가 발생했을 때 생성돼요.
+- 상태를 확인할 때는 `%LOCALAPPDATA%\MjgDesktopFriends\friends_error.log`를 살펴봐요. 오류가 발생했을 때 생성돼요.
 
 ## 소스 실행과 빌드
 
@@ -27,7 +27,7 @@ python -m pip install -r requirements-build.txt
 python build_windows.py
 ```
 
-`dist/chiikawa-desktop-friends-windows-x64.zip`에 배포본이 만들어져요.
+`dist/mjg-desktop-friends-windows-x64.zip`에 배포본이 만들어져요.
 
 ## 크레딧
 

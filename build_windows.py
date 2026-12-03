@@ -8,7 +8,7 @@ import sys
 import PyInstaller.__main__
 
 ROOT = Path(__file__).resolve().parent
-APP = "ChiikawaFriends"
+APP = "MjgFriends"
 
 
 def main():
@@ -26,7 +26,7 @@ def main():
         str(ROOT / "friends.pyw"),
     ])
     shutil.copy2(ROOT / "README.md", dist / APP / "README.md")
-    archive = shutil.make_archive(str(dist / "chiikawa-desktop-friends-windows-x64"), "zip", dist, APP)
+    archive = shutil.make_archive(str(dist / "mjg-desktop-friends-windows-x64"), "zip", dist, APP)
     print(f"Built {archive}")
 
 

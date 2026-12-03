@@ -24,7 +24,7 @@ GRAVITY = 2200
 HOP_SPEED = 130
 ICON = BASE / "art" / "friends.ico"
 BUBBLE_FONT = BASE / "fonts" / "Gaegu-Bold.ttf"
-LOG_PATH = Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "ChiikawaDesktopFriends" / "friends_error.log"
+LOG_PATH = Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "MjgDesktopFriends" / "friends_error.log"
 PROP_IMAGES = ("weed", "hole", "ball", "monster_1", "monster_2", "monster_3")
 POSES = (
     "idle", "happy", "eat", "sleep", "stand", "walk_a", "walk_b", "wave",
@@ -172,7 +172,7 @@ def atlas_frames(master, name, width, height, columns, count):
 def choose_friends(root, selected=()):
     picker = tk.Toplevel(root)
     picker.withdraw()
-    picker.title("치이카와 친구들")
+    picker.title("MJG 데스크톱 친구들")
     picker.resizable(False, False)
     picker.configure(background="#fff8f3", padx=20, pady=16)
     picker.option_add("*Font", ("맑은 고딕", 10))
@@ -1613,7 +1613,7 @@ class Friends:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="바탕화면에서 움직이는 치이카와 친구들")
+    parser = argparse.ArgumentParser(description="MJG 데스크톱 친구들")
     parser.add_argument("--demo", action="store_true", help="바탕화면 장면을 순서대로 미리보기")
     parser.add_argument("--seconds", type=float, help="지정한 시간 뒤 종료")
     parser.add_argument("--trace", action="store_true", help="장면 전환을 콘솔에 출력")
