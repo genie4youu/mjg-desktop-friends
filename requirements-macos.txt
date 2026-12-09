@@ -1,0 +1,5 @@
+-r requirements-build.txt
+pillow==12.3.0
+pyobjc-framework-Cocoa==12.2.2
+pyobjc-framework-CoreText==12.2.2
+pyobjc-framework-Quartz==12.2.2

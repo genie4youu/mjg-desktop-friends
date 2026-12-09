@@ -1,21 +1,32 @@
-"""Windows desktop pets, launched separately from 밤톨."""
+"""MJG desktop pets for Windows and macOS."""
 
 import argparse
+from contextlib import contextmanager
 import ctypes
+from importlib import import_module
 import math
 import os
 from pathlib import Path
 import random
+import sys
 import time
 import tkinter as tk
 from tkinter import font as tkfont
 import traceback
-import winsound
 
 from friends_dialogue import BREAK_COUNT, EXCHANGES, NAMES, PLAY_REACTIONS, USER_LINES
 
+IS_MACOS = sys.platform == "darwin"
+if IS_MACOS:
+    # The macOS builder includes this module explicitly so the Windows bundle stays independent.
+    friends_macos = import_module("friends_macos")
+elif sys.platform == "win32":
+    import winsound
+
 BASE = Path(__file__).resolve().parent
 KEY = "#ff00fe"
+OVERLAY_BACKGROUND = "systemTransparent" if IS_MACOS else KEY
+PICKER_FONT = "Apple SD Gothic Neo" if IS_MACOS else "맑은 고딕"
 WIDTH, HEIGHT = 158, 128
 HEADROOM = 36
 WINDOW_HEIGHT = HEIGHT + HEADROOM
@@ -25,6 +36,8 @@ HOP_SPEED = 130
 ICON = BASE / "art" / "friends.ico"
 BUBBLE_FONT = BASE / "fonts" / "Gaegu-Bold.ttf"
 LOG_PATH = Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "MjgDesktopFriends" / "friends_error.log"
+if IS_MACOS:
+    LOG_PATH = Path.home() / "Library" / "Logs" / "MjgDesktopFriends" / "friends_error.log"
 PROP_IMAGES = ("weed", "hole", "ball", "monster_1", "monster_2", "monster_3")
 POSES = (
     "idle", "happy", "eat", "sleep", "stand", "walk_a", "walk_b", "wave",
@@ -74,12 +87,16 @@ class LastInput(ctypes.Structure):
 
 
 def work_area():
+    if IS_MACOS:
+        return friends_macos.work_area()
     rect = Rect()
     ctypes.windll.user32.SystemParametersInfoW(0x30, 0, ctypes.byref(rect), 0)
     return rect.left, rect.top, rect.right, rect.bottom
 
 
 def user_busy():
+    if IS_MACOS:
+        return friends_macos.user_busy()
     info = LastInput(ctypes.sizeof(LastInput), 0)
     api = ctypes.windll.user32
     if api.GetLastInputInfo(ctypes.byref(info)):
@@ -95,18 +112,24 @@ def log_error(details):
 
 
 def foreground_window():
+    if IS_MACOS:
+        process = friends_macos.foreground_process()
+        return process, process
     api = ctypes.windll.user32
     api.GetForegroundWindow.restype = ctypes.c_void_p
     handle = ctypes.c_void_p(api.GetForegroundWindow())
     process = ctypes.c_ulong()
     if handle.value:
         api.GetWindowThreadProcessId(handle, ctypes.byref(process))
-    return handle, process.value
+    return handle.value, process.value
 
 
 def foreground_fullscreen(handle):
-    if not handle.value:
+    if IS_MACOS:
+        return friends_macos.foreground_fullscreen(handle)
+    if not handle:
         return False
+    handle = ctypes.c_void_p(handle)
     api = ctypes.windll.user32
     desktop_class = ctypes.create_unicode_buffer(64)
     api.GetClassNameW(handle, desktop_class, len(desktop_class))
@@ -127,6 +150,8 @@ def foreground_fullscreen(handle):
 
 
 def keep_overlay_on_top(window, raise_above=False):
+    if IS_MACOS:
+        return  # Aqua keeps the window above other apps via its topmost attribute.
     api = ctypes.windll.user32
     api.GetAncestor.restype = ctypes.c_void_p
     handle = ctypes.c_void_p(api.GetAncestor(ctypes.c_void_p(window.winfo_id()), GA_ROOT))
@@ -135,13 +160,15 @@ def keep_overlay_on_top(window, raise_above=False):
         api.SetWindowPos(handle, HWND_TOPMOST, 0, 0, 0, 0, flags)
 
 
-def overlay(root, paint=KEY):
+def overlay(root):
     window = tk.Toplevel(root)
     window.withdraw()
     window.overrideredirect(True)
     window.attributes("-topmost", True)
-    window.configure(bg=paint)
-    if paint == KEY:
+    window.configure(bg=OVERLAY_BACKGROUND)
+    if IS_MACOS:
+        window.attributes("-transparent", True)
+    else:
         window.attributes("-transparentcolor", KEY)
     return window
 
@@ -151,7 +178,7 @@ def locate(window, width, height, x, y):
 
 
 def canvas_for(window, width, height):
-    canvas = tk.Canvas(window, width=width, height=height, background=KEY,
+    canvas = tk.Canvas(window, width=width, height=height, background=OVERLAY_BACKGROUND,
                        highlightthickness=0, borderwidth=0)
     canvas.pack()
     return canvas
@@ -175,7 +202,7 @@ def choose_friends(root, selected=()):
     picker.title("MJG 데스크톱 친구들")
     picker.resizable(False, False)
     picker.configure(background="#fff8f3", padx=20, pady=16)
-    picker.option_add("*Font", ("맑은 고딕", 10))
+    picker.option_add("*Font", (PICKER_FONT, 10))
     choices = {key: tk.BooleanVar(picker, key in selected) for key in NAMES}
     result = ()
     previews = []
@@ -195,7 +222,7 @@ def choose_friends(root, selected=()):
             picker.destroy()
 
     tk.Label(picker, text="함께할 친구를 골라줘", background="#fff8f3", foreground="#46372e",
-             font=("맑은 고딕", 15, "bold")).grid(row=0, column=0, columnspan=columns, pady=(0, 12))
+             font=(PICKER_FONT, 15, "bold")).grid(row=0, column=0, columnspan=columns, pady=(0, 12))
     for index, (key, name) in enumerate(NAMES.items()):
         atlas = tk.PhotoImage(master=picker, file=str(BASE / "friends_frames" / f"{key}.png"))
         preview = tk.PhotoImage(master=picker, width=WIDTH, height=HEIGHT)
@@ -263,7 +290,11 @@ class Pet:
         self.canvas.bind("<B1-Motion>", self.drag)
         self.canvas.bind("<ButtonRelease-1>", self.release)
         self.canvas.bind("<Double-Button-1>", self.snack)
-        self.canvas.bind("<Button-3>", lambda event: app.menu(self, event))
+        if IS_MACOS:
+            self.canvas.bind("<<ContextMenu>>", lambda event: app.menu(self, event))
+            self.canvas.bind("<Control-Button-1>", lambda event: app.menu(self, event))
+        else:
+            self.canvas.bind("<Button-3>", lambda event: app.menu(self, event))
         self.draw(time.monotonic())
         self.window.deiconify()
 
@@ -291,7 +322,9 @@ class Pet:
         self.act("happy", now, 1.6)
         self.draw(now)
         # Give the second click time to turn a pat into a snack.
-        delay = min(1200, ctypes.windll.user32.GetDoubleClickTime()) + 30
+        interval = (friends_macos.double_click_time() if IS_MACOS
+                    else ctypes.windll.user32.GetDoubleClickTime())
+        delay = min(1200, interval) + 30
         self.app.root.after(delay, self.pat_line)
 
     def pat_line(self):
@@ -499,8 +532,11 @@ class Bubble:
         self.window = overlay(app.root)
         self.canvas = canvas_for(self.window, 1, 1)
         # Load the included typeface for this process only.
-        private_font = ctypes.windll.gdi32.AddFontResourceExW(str(BUBBLE_FONT), 0x10, None)
-        family = "Gaegu" if private_font else "휴먼편지체"
+        if IS_MACOS:
+            family = "Gaegu" if friends_macos.register_font(BUBBLE_FONT) else PICKER_FONT
+        else:
+            private_font = ctypes.windll.gdi32.AddFontResourceExW(str(BUBBLE_FONT), 0x10, None)
+            family = "Gaegu" if private_font else "휴먼편지체"
         self.font = tkfont.Font(root=app.root, family=family, size=15, weight="bold")
         self.pet = None
         self.until = 0
@@ -825,13 +861,16 @@ class SirenEncounter:
         locate(self.window, self.width, self.height, app.left, app.bottom - self.height)
         self.sing(0)
         self.window.deiconify()
-        self.playing = False
+        self.stop_playback = None
         if not app.quiet.get():
+            song = BASE / "friends_frames" / "siren_song.wav"
             try:
-                winsound.PlaySound(str(BASE / "friends_frames" / "siren_song.wav"),
-                                   winsound.SND_FILENAME | winsound.SND_LOOP |
-                                   winsound.SND_ASYNC | winsound.SND_NODEFAULT)
-                self.playing = True
+                if IS_MACOS:
+                    self.stop_playback = friends_macos.play_song(song)
+                else:
+                    winsound.PlaySound(str(song), winsound.SND_FILENAME | winsound.SND_LOOP |
+                                       winsound.SND_ASYNC | winsound.SND_NODEFAULT)
+                    self.stop_playback = lambda: winsound.PlaySound(None, 0)
             except RuntimeError:
                 pass  # The visual scene still works without an audio device.
 
@@ -858,10 +897,10 @@ class SirenEncounter:
         if "notes" in self.poses:
             self.canvas.itemconfigure(self.items["notes"], state="hidden")
             self.poses.pop("notes")
-        if self.playing:
-            self.playing = False
+        if self.stop_playback is not None:
+            stop, self.stop_playback = self.stop_playback, None
             try:
-                winsound.PlaySound(None, 0)
+                stop()
             except RuntimeError:
                 pass
 
@@ -1492,11 +1531,11 @@ class Friends:
     def check_fullscreen(self, now):
         self.next_fullscreen = now + 0.8
         foreground, process = foreground_window()
-        other_app = foreground.value and process != os.getpid()
+        other_app = foreground and process != os.getpid()
         fullscreen = bool(other_app and not self.options.demo and foreground_fullscreen(foreground))
         visibility_changed = fullscreen != self.fullscreen
-        foreground_changed = foreground.value != self.last_foreground
-        self.fullscreen, self.last_foreground = fullscreen, foreground.value
+        foreground_changed = foreground != self.last_foreground
+        self.fullscreen, self.last_foreground = fullscreen, foreground
         if visibility_changed:
             if fullscreen:
                 if self.scene:
@@ -1612,6 +1651,37 @@ class Friends:
                 pet.target = pet.x
 
 
+@contextmanager
+def single_instance():
+    if IS_MACOS:
+        with friends_macos.single_instance() as acquired:
+            yield acquired
+        return
+
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.CreateMutexW.restype = ctypes.c_void_p
+    mutex = kernel.CreateMutexW(None, False, "Local\\desk-pet-chiikawa-friends")
+    last_error = ctypes.get_last_error()
+    if not mutex:
+        raise ctypes.WinError(last_error)
+    try:
+        yield last_error != 183
+    finally:
+        kernel.CloseHandle(ctypes.c_void_p(mutex))
+
+
+def create_root():
+    root = tk.Tk()
+    root.withdraw()
+    if IS_MACOS:
+        if root.tk.call("tk", "windowingsystem") != "aqua":
+            root.destroy()
+            raise RuntimeError("macOS requires an Aqua build of Tk, such as the python.org installer.")
+    else:
+        root.iconbitmap(default=str(ICON))
+    return root
+
+
 def main():
     parser = argparse.ArgumentParser(description="MJG 데스크톱 친구들")
     parser.add_argument("--demo", action="store_true", help="바탕화면 장면을 순서대로 미리보기")
@@ -1621,47 +1691,38 @@ def main():
     parser.add_argument("--characters", nargs="+", choices=tuple(NAMES),
                         help="선택창을 건너뛰고 지정한 친구만 켜기")
     options = parser.parse_args()
-    ctypes.windll.user32.SetProcessDPIAware()
-    if options.verify_package:
-        root = tk.Tk()
-        root.withdraw()
-        try:
-            root.iconbitmap(default=str(ICON))
-            for key in NAMES:
-                atlas_frames(root, key, WIDTH, HEIGHT, 4, len(POSES))
-            Friends(root, options, ())
-            if not (BASE / "friends_frames" / "siren_song.wav").is_file():
-                raise FileNotFoundError("siren_song.wav")
-        except Exception:
-            log_error(traceback.format_exc())
-            raise
-        finally:
-            root.destroy()
-        return
-    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
-    kernel.CreateMutexW.restype = ctypes.c_void_p
-    mutex = kernel.CreateMutexW(None, False, "Local\\desk-pet-chiikawa-friends")
-    if ctypes.get_last_error() == 183:
-        return
-    if not mutex:
-        raise ctypes.WinError(ctypes.get_last_error())
+    if sys.platform == "win32":
+        ctypes.windll.user32.SetProcessDPIAware()
+    elif not IS_MACOS:
+        parser.error("이 앱은 Windows 또는 macOS에서 실행할 수 있어요.")
     try:
-        root = tk.Tk()
-        root.withdraw()
-        root.iconbitmap(default=str(ICON))
-        if options.characters:
-            selected = tuple(dict.fromkeys(options.characters))
-        else:
-            selected = tuple(NAMES) if options.demo else choose_friends(root)
-        if selected:
-            Friends(root, options, selected).root.mainloop()
-        else:
-            root.destroy()
+        if options.verify_package:
+            root = create_root()
+            try:
+                for key in NAMES:
+                    atlas_frames(root, key, WIDTH, HEIGHT, 4, len(POSES))
+                Friends(root, options, ())
+                if not (BASE / "friends_frames" / "siren_song.wav").is_file():
+                    raise FileNotFoundError("siren_song.wav")
+            finally:
+                root.destroy()
+            return
+
+        with single_instance() as acquired:
+            if not acquired:
+                return
+            root = create_root()
+            if options.characters:
+                selected = tuple(dict.fromkeys(options.characters))
+            else:
+                selected = tuple(NAMES) if options.demo else choose_friends(root)
+            if selected:
+                Friends(root, options, selected).root.mainloop()
+            else:
+                root.destroy()
     except Exception:
         log_error(traceback.format_exc())
         raise
-    finally:
-        kernel.CloseHandle(ctypes.c_void_p(mutex))
 
 
 if __name__ == "__main__":

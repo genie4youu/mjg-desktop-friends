@@ -1,0 +1,64 @@
+name: Build macOS desktop friends
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/build_macos.yml'
+      - 'build_macos.py'
+      - 'friends.pyw'
+      - 'friends_*.py'
+      - 'requirements*.txt'
+      - 'art/**'
+      - 'fonts/**'
+      - 'frames/**'
+      - 'friends_frames/**'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            architecture: arm64
+            python_architecture: arm64
+          - runner: macos-15-intel
+            architecture: x86_64
+            python_architecture: x64
+    env:
+      MJG_MACOS_ARCH: ${{ matrix.architecture }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+          architecture: ${{ matrix.python_architecture }}
+      - name: Install macOS build dependencies
+        run: python -m pip install -r requirements-macos.txt
+      - name: Build the app and ZIP
+        run: python build_macos.py
+      - name: Verify the extracted app
+        timeout-minutes: 5
+        run: |
+          unpacked="$(mktemp -d)"
+          ditto -x -k "dist/mjg-desktop-friends-macos-${MJG_MACOS_ARCH}.zip" "$unpacked"
+          app="$unpacked/MjgFriends.app"
+          executable="$app/Contents/MacOS/MjgFriends"
+          test "$(lipo -archs "$executable")" = "$MJG_MACOS_ARCH"
+          codesign --verify --deep --strict "$app"
+          "$executable" --verify-package
+          "$executable" --demo --characters chiikawa hachiware --seconds 3 --trace
+      - name: Upload the verified ZIP
+        uses: actions/upload-artifact@v7
+        with:
+          archive: false
+          path: dist/mjg-desktop-friends-macos-${{ matrix.architecture }}.zip
+          if-no-files-found: error
