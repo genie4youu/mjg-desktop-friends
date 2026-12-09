@@ -15,10 +15,12 @@
 ### macOS
 
 1. Mac의 **이 Mac에 관하여**에서 칩 또는 프로세서를 확인해요.
-2. [macOS 빌드](https://github.com/genie4youu/mjg-desktop-friends/actions/workflows/build_macos.yml)에서 Apple Silicon은 **mjg-desktop-friends-macos-arm64.zip**, Intel은 **mjg-desktop-friends-macos-x86_64.zip**을 골라요.
+2. 칩에 맞는 ZIP을 내려받아요.
+   - [Apple Silicon(M 시리즈)용 ZIP](https://github.com/genie4youu/mjg-desktop-friends/releases/download/v0.1.1/mjg-desktop-friends-macos-arm64.zip)
+   - [Intel Mac용 ZIP](https://github.com/genie4youu/mjg-desktop-friends/releases/download/v0.1.1/mjg-desktop-friends-macos-x86_64.zip)
 3. ZIP을 풀고 **MjgFriends.app**을 더블클릭한 뒤 친구를 골라요. Python을 따로 설치할 필요는 없어요.
 
-macOS 테스트 ZIP은 Apple 공증 없이 빌드해요. 내려받은 앱을 처음 열 때 Gatekeeper가 실행을 제한하면 [Apple의 앱 열기 안내](https://support.apple.com/ko-kr/102445)를 확인해 주세요.
+현재 macOS 배포본은 Apple 공증 없이 빌드했어요. 내려받은 앱을 처음 열 때 Gatekeeper가 실행을 제한하면 [Apple의 앱 열기 안내](https://support.apple.com/ko-kr/102445)를 확인해 주세요.
 
 ## 친구들과 놀기
 
