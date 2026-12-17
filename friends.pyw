@@ -24,8 +24,7 @@ elif sys.platform == "win32":
     import winsound
 
 BASE = Path(__file__).resolve().parent
-KEY = "#ff00fe"
-OVERLAY_BACKGROUND = "systemTransparent" if IS_MACOS else KEY
+KEY = friends_macos.KEY if IS_MACOS else "#ff00fe"
 PICKER_FONT = "Apple SD Gothic Neo" if IS_MACOS else "맑은 고딕"
 WIDTH, HEIGHT = 158, 128
 HEADROOM = 36
@@ -163,13 +162,15 @@ def keep_overlay_on_top(window, raise_above=False):
 def overlay(root):
     window = tk.Toplevel(root)
     window.withdraw()
-    window.overrideredirect(True)
-    window.attributes("-topmost", True)
-    window.configure(bg=OVERLAY_BACKGROUND)
     if IS_MACOS:
+        # overrideredirect would cancel -topmost in Aqua Tk.
+        window.attributes("-stylemask", "")
         window.attributes("-transparent", True)
     else:
+        window.overrideredirect(True)
         window.attributes("-transparentcolor", KEY)
+    window.attributes("-topmost", True)
+    window.configure(bg=KEY)
     return window
 
 
@@ -178,7 +179,7 @@ def locate(window, width, height, x, y):
 
 
 def canvas_for(window, width, height):
-    canvas = tk.Canvas(window, width=width, height=height, background=OVERLAY_BACKGROUND,
+    canvas = tk.Canvas(window, width=width, height=height, background=KEY,
                        highlightthickness=0, borderwidth=0)
     canvas.pack()
     return canvas
@@ -253,6 +254,8 @@ def choose_friends(root, selected=()):
     x = max(left, (left + right - picker.winfo_reqwidth()) // 2)
     y = max(top, (top + bottom - picker.winfo_reqheight()) // 2)
     picker.geometry(f"+{x}+{y}")
+    if IS_MACOS:
+        friends_macos.activate()
     picker.deiconify()
     picker.wait_visibility()
     picker.grab_set()
